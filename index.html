@@ -1,0 +1,381 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Roadmap</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #f1f5f9;
+  color: #1e293b;
+}
+header {
+  background: #172b4d;
+  color: white;
+  padding: 28px 20px;
+}
+header h1 { margin: 0; }
+header p { color: #cbd5e1; }
+main {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
+section {
+  background: white;
+  padding: 22px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 12px #00000009;
+}
+nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+button {
+  border: none;
+  border-radius: 8px;
+  padding: 10px 15px;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+}
+nav button { background: #334155; }
+nav button.active { background: #2563eb; }
+input, select {
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 16px;
+}
+.task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.task label {
+  flex: 1;
+  cursor: pointer;
+}
+.task input { accent-color: #2563eb; }
+.done label {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+.priority {
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-weight: bold;
+  background: #e2e8f0;
+}
+.S { background: #fee2e2; color: #b91c1c; }
+.A { background: #dbeafe; color: #1d4ed8; }
+.B { background: #dcfce7; color: #15803d; }
+.delete {
+  color: #64748b;
+  background: transparent;
+  padding: 5px;
+}
+.progress {
+  height: 12px;
+  background: #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.bar {
+  height: 100%;
+  background: #2563eb;
+  transition: width .3s;
+}
+.add {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.add input { flex: 1; min-width: 150px; }
+small { color: #64748b; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Study Roadmap</h1>
+  <p>学習計画・目標・進捗管理</p>
+</header>
+
+<main>
+  <section>
+    <small>PROGRESS / 達成状況</small>
+    <h1 id="percent">0%</h1>
+    <div class="progress">
+      <div id="bar" class="bar"></div>
+    </div>
+    <p id="count"></p>
+  </section>
+
+  <nav id="nav"></nav>
+
+  <section>
+    <h2 id="heading"></h2>
+    <small id="period"></small>
+    <div id="tasks"></div>
+    <div class="add">
+      <input id="newTask" placeholder="新しい目標">
+      <select id="priority">
+        <option>S</option>
+        <option selected>A</option>
+        <option>B</option>
+        <option>C</option>
+      </select>
+      <button onclick="addTask()">追加</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>学習メモ</h2>
+    <textarea id="memo"
+      placeholder="学んだこと・反省・次の目標"
+      style="width:100%;min-height:120px;padding:12px;border:1px solid #cbd5e1;border-radius:8px"
+    ></textarea>
+    <p><small>記録はブラウザ内に自動保存されます。</small></p>
+    <button onclick="backup()">バックアップ</button>
+  </section>
+</main>
+
+<script>
+const defaults = {
+  "年度目標": [
+    ["S","大学の成績・専門知識"],
+    ["S","C言語の基礎を定着"],
+    ["S","Javaの基礎を定着"],
+    ["S","アルゴリズムの理解"],
+    ["A","Git・GitHubを習得"],
+    ["A","英語の学習習慣"],
+    ["A","個人開発を完成"],
+    ["A","デバッグ能力を高める"],
+    ["B","Linuxの基本操作"],
+    ["B","Python入門"],
+    ["B","企業・研究室調査"],
+    ["C","基本情報技術者の勉強"],
+    ["C","C++入門"]
+  ],
+  "12月": [
+    ["S","C言語のポインタ・配列"],
+    ["S","構造体・malloc・free"],
+    ["S","Javaのクラス・継承"],
+    ["A","JavaのGUI・イベント処理"],
+    ["A","Git・GitHubの基本操作"],
+    ["A","TOEICの実力確認"],
+    ["A","個人開発の企画・試作"],
+    ["B","企業研究"]
+  ],
+  "1月": [
+    ["S","大学の試験対策"],
+    ["S","C言語の応用演習"],
+    ["A","JavaのGUI開発"],
+    ["A","探索・ソートの実装"],
+    ["A","英語の基礎学習"]
+  ],
+  "2月": [
+    ["S","C言語の自力実装"],
+    ["A","Javaで個人開発"],
+    ["A","データ構造の復習"],
+    ["A","Python入門"],
+    ["A","TOEIC対策"]
+  ],
+  "3月": [
+    ["S","C・Javaの総復習"],
+    ["A","個人開発の完成"],
+    ["A","Pythonの基礎"],
+    ["A","TOEIC模擬試験"],
+    ["B","C++入門"]
+  ],
+  "週間目標": [
+    ["S","C言語：3時間"],
+    ["S","Java：2時間"],
+    ["S","英語：毎日15分"],
+    ["S","アルゴリズム：1時間"],
+    ["A","個人開発・Git：1時間"],
+    ["B","企業研究：30分"],
+    ["A","今週の振り返り"]
+  ],
+  "長期計画": [
+    ["S","2年後期：C・Javaの基礎"],
+    ["A","3年前期：C++・Python"],
+    ["A","3年前期：個人開発"],
+    ["A","3年後期：専門分野の選択"],
+    ["A","3年後期：研究室調査"],
+    ["S","4年：大学院入試"],
+    ["S","4年：卒業研究"]
+  ],
+  "技術職対策": [
+    ["S","C++の習得"],
+    ["S","Pythonの習得"],
+    ["A","OpenCV・画像処理"],
+    ["A","組み込みシステム"],
+    ["A","装置制御の基礎"],
+    ["A","ソフトウェア設計"],
+    ["A","テスト・性能評価"],
+    ["B","C#の基礎"],
+    ["B","インターンシップ調査"]
+  ]
+};
+
+const key = "study-roadmap-v1";
+let state;
+try {
+  state = JSON.parse(localStorage.getItem(key)) || {};
+} catch {
+  state = {};
+}
+
+let current = "12月";
+
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify(state));
+  } catch {
+    alert("保存できませんでした。ブラウザの設定を確認してください。");
+  }
+}
+
+function weekKey() {
+  const d = new Date();
+  d.setDate(d.getDate() - (d.getDay()+6)%7);
+  return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+}
+
+function groupKey() {
+  return current === "週間目標"
+    ? current + "-" + weekKey()
+    : current;
+}
+
+function getTasks() {
+  const k = groupKey();
+  if (!Array.isArray(state[k])) {
+    state[k] = defaults[current].map(
+      ([priority, title]) => ({priority,title,done:false})
+    );
+  }
+  return state[k];
+}
+
+function render() {
+  const nav = document.getElementById("nav");
+  nav.replaceChildren();
+  Object.keys(defaults).forEach(name => {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.className = current === name ? "active" : "";
+    b.onclick = () => {
+      current = name;
+      render();
+    };
+    nav.appendChild(b);
+  });
+
+  document.getElementById("heading").textContent = current;
+  document.getElementById("period").textContent =
+    current === "週間目標" ? weekKey()+" からの1週間" : "";
+
+  const tasks = getTasks();
+  const area = document.getElementById("tasks");
+  area.replaceChildren();
+
+  tasks.forEach((task,i) => {
+    const row = document.createElement("div");
+    row.className = "task" + (task.done ? " done" : "");
+
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = task.done;
+    cb.id = "task-"+i;
+    cb.onchange = () => {
+      task.done = cb.checked;
+      save();
+      render();
+    };
+
+    const p = document.createElement("span");
+    p.className = "priority "+task.priority;
+    p.textContent = task.priority;
+
+    const label = document.createElement("label");
+    label.htmlFor = cb.id;
+    label.textContent = task.title;
+
+    const del = document.createElement("button");
+    del.className = "delete";
+    del.textContent = "削除";
+    del.onclick = () => {
+      if(confirm("この目標を削除しますか？")) {
+        tasks.splice(i,1);
+        save();
+        render();
+      }
+    };
+
+    row.append(cb,p,label,del);
+    area.appendChild(row);
+  });
+
+  const done = tasks.filter(t => t.done).length;
+  const percent = tasks.length
+    ? Math.round(done/tasks.length*100) : 0;
+
+  document.getElementById("percent").textContent = percent+"%";
+  document.getElementById("bar").style.width = percent+"%";
+  document.getElementById("count").textContent =
+    done+" / "+tasks.length+" 完了";
+
+  save();
+}
+
+function addTask() {
+  const input = document.getElementById("newTask");
+  const title = input.value.trim();
+  if (!title) return;
+  getTasks().push({
+    title,
+    priority: document.getElementById("priority").value,
+    done: false
+  });
+  input.value = "";
+  save();
+  render();
+}
+
+function backup() {
+  const blob = new Blob(
+    [JSON.stringify(state,null,2)],
+    {type:"application/json"}
+  );
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "study-roadmap-backup.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
+const memo = document.getElementById("memo");
+memo.value = state.memo || "";
+memo.oninput = () => {
+  state.memo = memo.value;
+  save();
+};
+
+render();
+</script>
+</body>
+</html>
